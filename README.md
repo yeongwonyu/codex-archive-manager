@@ -2,6 +2,10 @@
 
 [한국어](README.ko.md) | English
 
+<p align="center">
+  <img src="assets/codex-archive-icon-256.png" width="128" alt="Codex Archive Manager icon">
+</p>
+
 A small Windows GUI for browsing and restoring chats archived by the VS Code
 Codex extension. It is useful when the extension does not expose an archived
 chat management screen.
