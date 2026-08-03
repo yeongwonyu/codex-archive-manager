@@ -30,14 +30,25 @@ Codex 확장에 보관함 UI가 보이지 않을 때 사용할 수 있습니다.
 
 ### 실행 방법
 
-`Codex Chat Archive.vbs`를 더블클릭합니다. 바로가기를 만들어 바탕화면이나
-시작 메뉴에 놓아도 됩니다.
+[최신 GitHub Release](https://github.com/yeongwonyu/codex-archive-manager/releases/latest)에서
+`CodexArchiveManager.exe`를 내려받아 더블클릭합니다. Release용 실행 파일에는
+Python 설치가 필요하지 않습니다.
 
-문제 진단이 필요할 때만 다음 명령을 직접 실행하세요.
+소스에서 직접 실행하려면 다음 명령을 사용하세요.
 
 ```powershell
 python app.py
 ```
+
+### Windows 실행 파일 빌드
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pyinstaller==6.16.0
+.\build.ps1
+```
+
+실행 파일은 `dist\CodexArchiveManager.exe`에 생성됩니다.
 
 ## 동작
 
