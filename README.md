@@ -21,12 +21,12 @@ Codex 확장에 보관함 UI가 보이지 않을 때 사용할 수 있습니다.
 - Python 3.10 이상(`pythonw.exe` 포함)
 - VS Code용 OpenAI Codex 확장
 
-### 콘솔 창 없이 실행
+### 실행 방법
 
 `Codex Chat Archive.vbs`를 더블클릭합니다. 바로가기를 만들어 바탕화면이나
 시작 메뉴에 놓아도 됩니다.
 
-문제 진단이 필요할 때만 `run.bat`을 사용하거나 다음 명령을 실행하세요.
+문제 진단이 필요할 때만 다음 명령을 직접 실행하세요.
 
 ```powershell
 python app.py
