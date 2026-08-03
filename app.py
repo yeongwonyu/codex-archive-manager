@@ -5,6 +5,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,7 +17,9 @@ from tkinter import messagebox, ttk
 CODEX_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 ARCHIVE_DIR = CODEX_HOME / "archived_sessions"
 INDEX_FILE = CODEX_HOME / "session_index.jsonl"
-ASSET_DIR = Path(__file__).resolve().parent / "assets"
+BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+ASSET_DIR = BUNDLE_ROOT / "assets"
+WINDOWS_APP_ID = "yeongwonyu.codex-archive-manager"
 
 TRANSLATIONS = {
     "en": {
@@ -283,10 +286,12 @@ def request_vscode_reload() -> bool:
 
 class ArchiveManager(tk.Tk):
     def __init__(self) -> None:
+        self._configure_windows_app_identity()
         super().__init__()
         self.language = "en"
         self.title(self.tr("window_title"))
         self._window_icon: tk.PhotoImage | None = None
+        self._native_icon_handles: tuple[int, int] | None = None
         self._apply_window_icon()
         self.geometry("920x500")
         self.minsize(700, 360)
@@ -297,20 +302,91 @@ class ArchiveManager(tk.Tk):
     def tr(self, key: str, **values: object) -> str:
         return TRANSLATIONS[self.language][key].format(**values)
 
+    @staticmethod
+    def _configure_windows_app_identity() -> None:
+        """Give taskbar grouping an identity distinct from pythonw.exe."""
+        if os.name != "nt":
+            return
+        try:
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                WINDOWS_APP_ID
+            )
+        except (AttributeError, OSError):
+            pass
+
     def _apply_window_icon(self) -> None:
         """Apply both PNG and ICO forms for consistent Windows rendering."""
         # Versioned names avoid stale Windows shell and taskbar icon caches.
         png_path = ASSET_DIR / "app-icon.png"
         ico_path = ASSET_DIR / "app-icon.ico"
-        try:
-            if png_path.is_file():
+        # Windows uses the ICO for title bars and Alt+Tab. Keep this independent
+        # from iconphoto so one unsupported format cannot clear the other.
+        if os.name == "nt" and ico_path.is_file():
+            try:
+                self.iconbitmap(str(ico_path))
+            except tk.TclError:
+                pass
+
+        if png_path.is_file():
+            try:
                 self._window_icon = tk.PhotoImage(file=png_path)
                 self.iconphoto(True, self._window_icon)
-            if os.name == "nt" and ico_path.is_file():
-                self.iconbitmap(default=ico_path)
-        except tk.TclError:
-            # A missing image codec should not prevent the archive manager from opening.
-            self._window_icon = None
+            except tk.TclError:
+                # A missing image codec should not prevent the app from opening.
+                pass
+
+        if os.name == "nt" and ico_path.is_file():
+            self._apply_native_windows_icons(ico_path)
+
+    def _apply_native_windows_icons(self, ico_path: Path) -> None:
+        """Set the real top-level HWND icon slots used by Windows shell UI."""
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            self.update_idletasks()
+            user32.GetAncestor.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+            user32.GetAncestor.restype = ctypes.c_void_p
+            hwnd = user32.GetAncestor(self.winfo_id(), 2)  # GA_ROOT
+            if not hwnd:
+                hwnd = self.winfo_id()
+
+            load_image = user32.LoadImageW
+            load_image.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_wchar_p,
+                ctypes.c_uint,
+                ctypes.c_int,
+                ctypes.c_int,
+                ctypes.c_uint,
+            ]
+            load_image.restype = ctypes.c_void_p
+            image_icon = 1
+            load_from_file = 0x0010
+            big_icon = load_image(
+                None, str(ico_path), image_icon, 32, 32, load_from_file
+            )
+            small_icon = load_image(
+                None, str(ico_path), image_icon, 16, 16, load_from_file
+            )
+            if not big_icon or not small_icon:
+                return
+
+            wm_seticon = 0x0080
+            user32.SendMessageW.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_uint,
+                ctypes.c_size_t,
+                ctypes.c_ssize_t,
+            ]
+            user32.SendMessageW.restype = ctypes.c_ssize_t
+            user32.SendMessageW(hwnd, wm_seticon, 1, big_icon)  # ICON_BIG
+            user32.SendMessageW(hwnd, wm_seticon, 0, small_icon)  # ICON_SMALL
+            self._native_icon_handles = (big_icon, small_icon)
+        except (AttributeError, OSError, tk.TclError):
+            pass
 
     def _build_ui(self) -> None:
         outer = ttk.Frame(self, padding=16)
