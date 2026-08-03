@@ -32,14 +32,25 @@ chat management screen.
 
 ### Run the app
 
-Double-click `Codex Chat Archive.vbs`. You can also create a shortcut to this
-file on your desktop or in the Start menu.
+Download `CodexArchiveManager.exe` from the
+[latest GitHub Release](https://github.com/yeongwonyu/codex-archive-manager/releases/latest)
+and double-click it. No Python installation is required for the release build.
 
-For troubleshooting, run the app directly:
+To run from source instead:
 
 ```powershell
 python app.py
 ```
+
+### Build the Windows executable
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pyinstaller==6.16.0
+.\build.ps1
+```
+
+The executable is written to `dist\CodexArchiveManager.exe`.
 
 ## How it works
 
