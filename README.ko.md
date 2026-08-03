@@ -3,7 +3,7 @@
 한국어 | [English](README.md)
 
 <p align="center">
-  <img src="assets/codex-archive-icon-256.png" width="128" alt="Codex Archive Manager 아이콘">
+  <img src="assets/app-icon.png" width="128" alt="Codex Archive Manager 아이콘">
 </p>
 
 VS Code Codex에서 보관한 로컬 채팅을 목록으로 확인하고 복구하는 Windows GUI입니다.

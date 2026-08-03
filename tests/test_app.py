@@ -6,11 +6,34 @@ from unittest.mock import patch
 
 import app
 
+try:
+    from PIL import Image
+except ImportError:  # Pillow is optional and not required to run the app.
+    Image = None
+
 
 class ArchiveReaderTests(unittest.TestCase):
     def test_window_icon_assets_exist(self):
-        self.assertTrue((app.ASSET_DIR / "codex-archive-icon-256.png").is_file())
-        self.assertTrue((app.ASSET_DIR / "codex-archive-icon.ico").is_file())
+        self.assertTrue((app.ASSET_DIR / "app-icon.png").is_file())
+        self.assertTrue((app.ASSET_DIR / "app-icon.ico").is_file())
+
+    @unittest.skipIf(Image is None, "Pillow is not installed")
+    def test_icon_is_monochrome_at_every_ico_size(self):
+        expected_sizes = {(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)}
+        with Image.open(app.ASSET_DIR / "app-icon.ico") as icon:
+            self.assertEqual(set(icon.info["sizes"]), expected_sizes)
+            for size in expected_sizes:
+                frame = icon.ico.getimage(size).convert("RGBA")
+                pixel_data = (
+                    frame.get_flattened_data()
+                    if hasattr(frame, "get_flattened_data")
+                    else frame.getdata()
+                )
+                for red, green, blue, alpha in pixel_data:
+                    if alpha:
+                        self.assertEqual(red, green)
+                        self.assertEqual(green, blue)
+                frame.close()
 
     def test_translations_have_matching_keys(self):
         self.assertEqual(
