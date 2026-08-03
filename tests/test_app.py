@@ -8,6 +8,10 @@ import app
 
 
 class ArchiveReaderTests(unittest.TestCase):
+    def test_window_icon_assets_exist(self):
+        self.assertTrue((app.ASSET_DIR / "codex-archive-icon-256.png").is_file())
+        self.assertTrue((app.ASSET_DIR / "codex-archive-icon.ico").is_file())
+
     def test_translations_have_matching_keys(self):
         self.assertEqual(
             set(app.TRANSLATIONS["en"]),

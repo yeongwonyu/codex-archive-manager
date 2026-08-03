@@ -16,6 +16,7 @@ from tkinter import messagebox, ttk
 CODEX_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 ARCHIVE_DIR = CODEX_HOME / "archived_sessions"
 INDEX_FILE = CODEX_HOME / "session_index.jsonl"
+ASSET_DIR = Path(__file__).resolve().parent / "assets"
 
 TRANSLATIONS = {
     "en": {
@@ -285,6 +286,8 @@ class ArchiveManager(tk.Tk):
         super().__init__()
         self.language = "en"
         self.title(self.tr("window_title"))
+        self._window_icon: tk.PhotoImage | None = None
+        self._apply_window_icon()
         self.geometry("920x500")
         self.minsize(700, 360)
         self.chats: dict[str, ArchivedChat] = {}
@@ -293,6 +296,20 @@ class ArchiveManager(tk.Tk):
 
     def tr(self, key: str, **values: object) -> str:
         return TRANSLATIONS[self.language][key].format(**values)
+
+    def _apply_window_icon(self) -> None:
+        """Apply both PNG and ICO forms for consistent Windows rendering."""
+        png_path = ASSET_DIR / "codex-archive-icon-256.png"
+        ico_path = ASSET_DIR / "codex-archive-icon.ico"
+        try:
+            if png_path.is_file():
+                self._window_icon = tk.PhotoImage(file=png_path)
+                self.iconphoto(True, self._window_icon)
+            if os.name == "nt" and ico_path.is_file():
+                self.iconbitmap(default=ico_path)
+        except tk.TclError:
+            # A missing image codec should not prevent the archive manager from opening.
+            self._window_icon = None
 
     def _build_ui(self) -> None:
         outer = ttk.Frame(self, padding=16)
