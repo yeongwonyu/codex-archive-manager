@@ -1,62 +1,68 @@
 # Codex Archive Manager
 
-VS Code Codex에서 보관한 로컬 채팅을 목록으로 확인하고 복구하는 Windows GUI입니다.
-Codex 확장에 보관함 UI가 보이지 않을 때 사용할 수 있습니다.
+[한국어](README.ko.md) | English
 
-> 비공식 커뮤니티 도구이며 OpenAI가 개발하거나 보증한 제품이 아닙니다.
+A small Windows GUI for browsing and restoring chats archived by the VS Code
+Codex extension. It is useful when the extension does not expose an archived
+chat management screen.
 
-## 주요 기능
+> This is an unofficial community tool. It is not developed or endorsed by
+> OpenAI.
 
-- 보관된 대화의 스레드 이름, 보관 날짜, 세션 ID 표시
-- 선택한 대화를 Codex 공식 `unarchive` 명령으로 안전하게 복구
-- 복구 완료 후 VS Code `Reload Window` 실행 여부 확인
-- Codex SQLite DB를 직접 수정하지 않음
-- 외부 Python 패키지 불필요
+## Features
 
-## 실행
+- Shows each archived chat's thread name, archive date, and session ID
+- Restores selected chats using the official Codex `unarchive` command
+- Offers to reload the VS Code window after a successful restore
+- Supports English and Korean, with English as the default
+- Does not modify the Codex SQLite database directly
+- Requires no third-party Python packages
 
-### 요구 사항
+## Getting started
 
-- Windows 10/11
-- Python 3.10 이상(`pythonw.exe` 포함)
-- VS Code용 OpenAI Codex 확장
+### Requirements
 
-### 실행 방법
+- Windows 10 or 11
+- Python 3.10 or newer, including `pythonw.exe`
+- The OpenAI Codex extension for VS Code
 
-`Codex Chat Archive.vbs`를 더블클릭합니다. 바로가기를 만들어 바탕화면이나
-시작 메뉴에 놓아도 됩니다.
+### Run the app
 
-문제 진단이 필요할 때만 다음 명령을 직접 실행하세요.
+Double-click `Codex Chat Archive.vbs`. You can also create a shortcut to this
+file on your desktop or in the Start menu.
+
+For troubleshooting, run the app directly:
 
 ```powershell
 python app.py
 ```
 
-## 동작
+## How it works
 
-- `%USERPROFILE%\.codex\archived_sessions`의 JSONL 파일을 검색합니다.
-- JSONL의 세션 ID를 기준으로 `session_index.jsonl` 및 최신 `state_*.sqlite`에서 스레드 이름을 찾습니다.
-- 파일의 마지막 수정 시각을 보관 날짜로 표시합니다.
-- **선택한 채팅 불러오기**는 Codex가 제공하는 `codex unarchive <세션 ID>`를 실행합니다.
-- 복구가 끝나면 VS Code 창을 다시 불러올지 확인합니다.
-- Portable VS Code처럼 `vscode://` URL 연결이 등록되지 않은 환경에서는
-  `Ctrl+Shift+P` → `Developer: Reload Window`를 직접 실행해야 할 수 있습니다.
+- Scans `%USERPROFILE%\.codex\archived_sessions` for rollout JSONL files.
+- Reads each session ID and resolves its thread name from
+  `session_index.jsonl` or the newest `state_*.sqlite` database.
+- Uses the file modification time as the archive date.
+- Runs `codex unarchive <session ID>` when you select **Restore selected chat**.
+- Offers to reload VS Code after the restore finishes.
+- If a portable VS Code installation does not register the `vscode://` URL
+  handler, run `Ctrl+Shift+P` → `Developer: Reload Window` manually.
 
-프로그램은 Codex DB를 직접 수정하지 않습니다.
+The program reads Codex state but does not directly modify its SQLite database.
 
-## 테스트
+## Tests
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
 
-## 개인정보 및 보안
+## Privacy and security
 
-프로그램은 로컬 `.codex` 폴더만 읽고 Codex CLI를 실행합니다. 채팅 내용을
-네트워크로 전송하지 않습니다. 실제 `.jsonl` 채팅 로그나 `.sqlite` 파일은
-GitHub 저장소에 올리지 마세요. 이 프로젝트의 `.gitignore`가 해당 확장자를
-기본적으로 제외합니다.
+The app only reads the local `.codex` directory and invokes the local Codex
+CLI. It does not send chat content over the network. Never commit real `.jsonl`
+chat logs or `.sqlite` files. This project's `.gitignore` excludes them by
+default.
 
-## 라이선스
+## License
 
 [MIT License](LICENSE)

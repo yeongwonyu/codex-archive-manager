@@ -17,6 +17,83 @@ CODEX_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 ARCHIVE_DIR = CODEX_HOME / "archived_sessions"
 INDEX_FILE = CODEX_HOME / "session_index.jsonl"
 
+TRANSLATIONS = {
+    "en": {
+        "window_title": "Codex Chat Archive",
+        "heading": "Codex Chat Archive",
+        "language": "Language",
+        "refresh": "Refresh",
+        "archive_location": "Archive location: {path}",
+        "thread_name": "Thread name",
+        "archive_date": "Archived at",
+        "session_id": "Session ID",
+        "ready": "Ready",
+        "restore_selected": "Restore selected chat",
+        "read_failed_title": "Could not read archive",
+        "read_failed_status": "Could not read the chat archive.",
+        "archive_count": "{count} archived chat(s)",
+        "select_title": "Select a chat",
+        "select_message": "Select a chat to restore.",
+        "restore_title": "Restore chat",
+        "restore_confirm": "Restore '{title}' to the Codex chat history?",
+        "restoring": "Restoring: {title}",
+        "restore_failed": "Restore failed",
+        "restore_failed_status": "Could not restore the chat.",
+        "unknown_error": "Unknown error",
+        "restore_complete": "Restore complete",
+        "reload_confirm": "The chat was restored.\n\nReload the VS Code window now?",
+        "reload_manually": "Restore complete — run Reload Window in VS Code.",
+        "reload_requested": "Restore complete — requested VS Code Reload Window.",
+        "reload_failed": "Could not reload VS Code automatically",
+        "reload_failed_message": (
+            "The VS Code URL handler was not found.\n\n"
+            "Press Ctrl+Shift+P in VS Code and run 'Developer: Reload Window'."
+        ),
+        "untitled": "Untitled chat",
+        "codex_not_found": (
+            "Could not find the Codex executable. Check that the VS Code Codex "
+            "extension is installed."
+        ),
+    },
+    "ko": {
+        "window_title": "Codex 채팅 보관함",
+        "heading": "Codex 채팅 보관함",
+        "language": "언어",
+        "refresh": "새로고침",
+        "archive_location": "보관 위치: {path}",
+        "thread_name": "스레드 이름",
+        "archive_date": "보관 날짜",
+        "session_id": "세션 ID",
+        "ready": "준비",
+        "restore_selected": "선택한 채팅 불러오기",
+        "read_failed_title": "보관함 읽기 실패",
+        "read_failed_status": "보관함을 읽지 못했습니다.",
+        "archive_count": "보관된 채팅 {count}개",
+        "select_title": "채팅 선택",
+        "select_message": "불러올 채팅을 선택하세요.",
+        "restore_title": "채팅 불러오기",
+        "restore_confirm": "'{title}' 대화를 Codex 채팅 목록으로 불러올까요?",
+        "restoring": "불러오는 중: {title}",
+        "restore_failed": "불러오기 실패",
+        "restore_failed_status": "불러오기에 실패했습니다.",
+        "unknown_error": "알 수 없는 오류",
+        "restore_complete": "불러오기 완료",
+        "reload_confirm": "대화를 복구했습니다.\n\n지금 VS Code 창을 다시 불러올까요?",
+        "reload_manually": "복구 완료 — VS Code에서 Reload Window를 실행하세요.",
+        "reload_requested": "복구 완료 — VS Code Reload Window를 요청했습니다.",
+        "reload_failed": "VS Code 자동 새로고침 실패",
+        "reload_failed_message": (
+            "VS Code URL 연결을 찾지 못했습니다.\n\n"
+            "VS Code에서 Ctrl+Shift+P를 누른 뒤 "
+            "'Developer: Reload Window'를 실행하세요."
+        ),
+        "untitled": "제목 없는 대화",
+        "codex_not_found": (
+            "Codex 실행 파일을 찾지 못했습니다. VS Code Codex 확장 설치를 확인하세요."
+        ),
+    },
+}
+
 
 @dataclass(frozen=True)
 class ArchivedChat:
@@ -151,7 +228,7 @@ def list_archived_chats() -> list[ArchivedChat]:
         session_id, fallback_title = read_session_details(path)
         if not session_id:
             continue
-        title = titles.get(session_id) or fallback_title or "제목 없는 대화"
+        title = titles.get(session_id) or fallback_title or ""
         archived_at = datetime.fromtimestamp(path.stat().st_mtime)
         chats.append(ArchivedChat(session_id, title, archived_at, path))
 
@@ -172,11 +249,13 @@ def find_codex_executable() -> str | None:
     return str(candidates[0]) if candidates else None
 
 
-def unarchive_chat(chat: ArchivedChat) -> subprocess.CompletedProcess[str]:
+def unarchive_chat(
+    chat: ArchivedChat, codex_not_found_message: str | None = None
+) -> subprocess.CompletedProcess[str]:
     executable = find_codex_executable()
     if not executable:
         raise FileNotFoundError(
-            "codex 실행 파일을 찾지 못했습니다. VS Code Codex 확장 설치를 확인하세요."
+            codex_not_found_message or TRANSLATIONS["en"]["codex_not_found"]
         )
     return subprocess.run(
         [executable, "unarchive", chat.session_id],
@@ -204,12 +283,16 @@ def request_vscode_reload() -> bool:
 class ArchiveManager(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
-        self.title("Codex 채팅 보관함")
+        self.language = "en"
+        self.title(self.tr("window_title"))
         self.geometry("920x500")
         self.minsize(700, 360)
         self.chats: dict[str, ArchivedChat] = {}
         self._build_ui()
         self.refresh()
+
+    def tr(self, key: str, **values: object) -> str:
+        return TRANSLATIONS[self.language][key].format(**values)
 
     def _build_ui(self) -> None:
         outer = ttk.Frame(self, padding=16)
@@ -217,24 +300,40 @@ class ArchiveManager(tk.Tk):
 
         header = ttk.Frame(outer)
         header.pack(fill="x", pady=(0, 12))
-        ttk.Label(header, text="Codex 채팅 보관함", font=("Segoe UI", 16, "bold")).pack(
-            side="left"
+        self.heading_label = ttk.Label(
+            header, text=self.tr("heading"), font=("Segoe UI", 16, "bold")
         )
-        ttk.Button(header, text="새로고침", command=self.refresh).pack(side="right")
+        self.heading_label.pack(side="left")
+        self.refresh_button = ttk.Button(
+            header, text=self.tr("refresh"), command=self.refresh
+        )
+        self.refresh_button.pack(side="right")
+        self.language_picker = ttk.Combobox(
+            header,
+            state="readonly",
+            width=10,
+            values=("English", "한국어"),
+        )
+        self.language_picker.set("English")
+        self.language_picker.pack(side="right", padx=(8, 12))
+        self.language_picker.bind("<<ComboboxSelected>>", self._change_language)
+        self.language_label = ttk.Label(header, text=self.tr("language"))
+        self.language_label.pack(side="right")
 
-        ttk.Label(
+        self.location_label = ttk.Label(
             outer,
-            text=f"보관 위치: {ARCHIVE_DIR}",
+            text=self.tr("archive_location", path=ARCHIVE_DIR),
             foreground="#666666",
-        ).pack(anchor="w", pady=(0, 8))
+        )
+        self.location_label.pack(anchor="w", pady=(0, 8))
 
         table_frame = ttk.Frame(outer)
         table_frame.pack(fill="both", expand=True)
         columns = ("title", "date", "id")
         self.table = ttk.Treeview(table_frame, columns=columns, show="headings")
-        self.table.heading("title", text="스레드 이름")
-        self.table.heading("date", text="보관 날짜")
-        self.table.heading("id", text="세션 ID")
+        self.table.heading("title", text=self.tr("thread_name"))
+        self.table.heading("date", text=self.tr("archive_date"))
+        self.table.heading("id", text=self.tr("session_id"))
         self.table.column("title", width=420, minwidth=220)
         self.table.column("date", width=160, minwidth=140, anchor="center")
         self.table.column("id", width=280, minwidth=220)
@@ -247,12 +346,27 @@ class ArchiveManager(tk.Tk):
 
         footer = ttk.Frame(outer)
         footer.pack(fill="x", pady=(12, 0))
-        self.status = tk.StringVar(value="준비")
+        self.status = tk.StringVar(value=self.tr("ready"))
         ttk.Label(footer, textvariable=self.status).pack(side="left")
         self.restore_button = ttk.Button(
-            footer, text="선택한 채팅 불러오기", command=self.restore_selected
+            footer, text=self.tr("restore_selected"), command=self.restore_selected
         )
         self.restore_button.pack(side="right")
+
+    def _change_language(self, _event: object | None = None) -> None:
+        self.language = "ko" if self.language_picker.get() == "한국어" else "en"
+        self.title(self.tr("window_title"))
+        self.heading_label.configure(text=self.tr("heading"))
+        self.language_label.configure(text=self.tr("language"))
+        self.refresh_button.configure(text=self.tr("refresh"))
+        self.location_label.configure(
+            text=self.tr("archive_location", path=ARCHIVE_DIR)
+        )
+        self.table.heading("title", text=self.tr("thread_name"))
+        self.table.heading("date", text=self.tr("archive_date"))
+        self.table.heading("id", text=self.tr("session_id"))
+        self.restore_button.configure(text=self.tr("restore_selected"))
+        self.refresh()
 
     def refresh(self) -> None:
         self.table.delete(*self.table.get_children())
@@ -260,8 +374,8 @@ class ArchiveManager(tk.Tk):
         try:
             chats = list_archived_chats()
         except Exception as error:
-            messagebox.showerror("보관함 읽기 실패", str(error), parent=self)
-            self.status.set("보관함을 읽지 못했습니다.")
+            messagebox.showerror(self.tr("read_failed_title"), str(error), parent=self)
+            self.status.set(self.tr("read_failed_status"))
             return
 
         for chat in chats:
@@ -269,34 +383,37 @@ class ArchiveManager(tk.Tk):
                 "",
                 "end",
                 values=(
-                    chat.title,
+                    chat.title or self.tr("untitled"),
                     chat.archived_at.strftime("%Y-%m-%d %H:%M:%S"),
                     chat.session_id,
                 ),
             )
             self.chats[item_id] = chat
-        self.status.set(f"보관된 채팅 {len(chats)}개")
+        self.status.set(self.tr("archive_count", count=len(chats)))
 
     def restore_selected(self) -> None:
         selected = self.table.selection()
         if not selected:
-            messagebox.showinfo("채팅 선택", "불러올 채팅을 선택하세요.", parent=self)
+            messagebox.showinfo(
+                self.tr("select_title"), self.tr("select_message"), parent=self
+            )
             return
         chat = self.chats[selected[0]]
+        display_title = chat.title or self.tr("untitled")
         if not messagebox.askyesno(
-            "채팅 불러오기",
-            f"'{chat.title}' 대화를 Codex 채팅 목록으로 불러올까요?",
+            self.tr("restore_title"),
+            self.tr("restore_confirm", title=display_title),
             parent=self,
         ):
             return
 
         self.restore_button.configure(state="disabled")
-        self.status.set(f"불러오는 중: {chat.title}")
+        self.status.set(self.tr("restoring", title=display_title))
         threading.Thread(target=self._restore_worker, args=(chat,), daemon=True).start()
 
     def _restore_worker(self, chat: ArchivedChat) -> None:
         try:
-            result = unarchive_chat(chat)
+            result = unarchive_chat(chat, self.tr("codex_not_found"))
             self.after(0, self._restore_finished, chat, result, None)
         except Exception as error:
             self.after(0, self._restore_finished, chat, None, error)
@@ -309,35 +426,37 @@ class ArchiveManager(tk.Tk):
     ) -> None:
         self.restore_button.configure(state="normal")
         if error:
-            messagebox.showerror("불러오기 실패", str(error), parent=self)
-            self.status.set("불러오기에 실패했습니다.")
+            messagebox.showerror(self.tr("restore_failed"), str(error), parent=self)
+            self.status.set(self.tr("restore_failed_status"))
             return
         if result is None or result.returncode != 0:
-            detail = (result.stderr or result.stdout).strip() if result else "알 수 없는 오류"
-            messagebox.showerror("불러오기 실패", detail, parent=self)
-            self.status.set("불러오기에 실패했습니다.")
+            detail = (
+                (result.stderr or result.stdout).strip()
+                if result
+                else self.tr("unknown_error")
+            )
+            messagebox.showerror(self.tr("restore_failed"), detail, parent=self)
+            self.status.set(self.tr("restore_failed_status"))
             return
 
         self.refresh()
         should_reload = messagebox.askyesno(
-            "불러오기 완료",
-            "대화를 복구했습니다.\n\n지금 VS Code 창을 다시 불러올까요?",
+            self.tr("restore_complete"),
+            self.tr("reload_confirm"),
             parent=self,
         )
         if not should_reload:
-            self.status.set("복구 완료 — VS Code에서 Reload Window를 실행하세요.")
+            self.status.set(self.tr("reload_manually"))
             return
         if request_vscode_reload():
-            self.status.set("복구 완료 — VS Code Reload Window를 요청했습니다.")
+            self.status.set(self.tr("reload_requested"))
             return
         messagebox.showwarning(
-            "VS Code 자동 새로고침 실패",
-            "VS Code URL 연결을 찾지 못했습니다.\n\n"
-            "VS Code에서 Ctrl+Shift+P를 누른 뒤 "
-            "'Developer: Reload Window'를 실행하세요.",
+            self.tr("reload_failed"),
+            self.tr("reload_failed_message"),
             parent=self,
         )
-        self.status.set("복구 완료 — VS Code에서 Reload Window를 실행하세요.")
+        self.status.set(self.tr("reload_manually"))
 
 
 if __name__ == "__main__":
