@@ -299,8 +299,9 @@ class ArchiveManager(tk.Tk):
 
     def _apply_window_icon(self) -> None:
         """Apply both PNG and ICO forms for consistent Windows rendering."""
-        png_path = ASSET_DIR / "codex-archive-icon-256.png"
-        ico_path = ASSET_DIR / "codex-archive-icon.ico"
+        # Versioned names avoid stale Windows shell and taskbar icon caches.
+        png_path = ASSET_DIR / "app-icon.png"
+        ico_path = ASSET_DIR / "app-icon.ico"
         try:
             if png_path.is_file():
                 self._window_icon = tk.PhotoImage(file=png_path)

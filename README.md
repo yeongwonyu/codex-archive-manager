@@ -3,7 +3,7 @@
 [한국어](README.ko.md) | English
 
 <p align="center">
-  <img src="assets/codex-archive-icon-256.png" width="128" alt="Codex Archive Manager icon">
+  <img src="assets/app-icon.png" width="128" alt="Codex Archive Manager icon">
 </p>
 
 A small Windows GUI for browsing and restoring chats archived by the VS Code
